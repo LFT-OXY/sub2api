@@ -114,12 +114,13 @@ func (h *ModelPlazaHandler) Get(c *gin.Context) {
 		return
 	}
 	rt := h.settingService.GetModelPlazaRuntime(c.Request.Context())
-	if !rt.Enabled {
+	subject, authed := middleware.GetAuthSubjectFromContext(c)
+	// 可用渠道页复用广场的分组实收价：广场关闭但可用渠道开启时，登录用户仍可取数。
+	if !rt.Enabled && !(authed && h.settingService.GetAvailableChannelsRuntime(c.Request.Context()).Enabled) {
 		response.NotFound(c, "Model plaza is not enabled")
 		return
 	}
 
-	subject, authed := middleware.GetAuthSubjectFromContext(c)
 	if rt.RequireAuth && !authed {
 		response.Unauthorized(c, "Authentication required")
 		return
